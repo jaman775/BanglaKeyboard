@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bangla Keyboard</string>
+    <string name="ime_name">Bangla Keyboard</string>
+    <string name="subtype_bn">Bangla (Phonetic)</string>
+
+    <string name="lang_bn">Bangla (Phonetic)</string>
+    <string name="lang_bj">Bangla (Bijoy-style)</string>
+    <string name="lang_en">English</string>
+
+    <string name="enter_send">Send</string>
+    <string name="enter_search">Search</string>
+    <string name="enter_go">Go</string>
+    <string name="enter_next">Next</string>
+    <string name="enter_done">Done</string>
+
+    <string name="tool_clipboard">Clipboard</string>
+    <string name="tool_emoji">Emoji</string>
+    <string name="tool_edit">Edit</string>
+    <string name="tool_text">Text tools</string>
+    <string name="tool_phrases">Phrases</string>
+    <string name="tool_voice">Voice</string>
+    <string name="tool_onehand">One-hand</string>
+    <string name="tool_incognito">Incognito</string>
+    <string name="tool_settings">Settings</string>
+    <string name="clipboard_empty">Clipboard is empty. Copy something; long-press an item to pin it.</string>
+    <string name="clear">Clear</string>
+    <string name="incognito_on">Incognito on: nothing is learned</string>
+    <string name="incognito_off">Incognito off</string>
+    <string name="voice_prompt">Speak…</string>
+    <string name="voice_missing">No speech recognition service found on this device</string>
+
+    <string name="settings_title">Bangla Keyboard setup</string>
+    <string name="step_enable">1. Enable the keyboard</string>
+    <string name="step_select">2. Select this keyboard</string>
+    <string name="opt_number_row">Show number row</string>
+    <string name="opt_haptics">Vibrate on key press</string>
+    <string name="opt_sound">Sound on key press</string>
+    <string name="opt_bangla_digits">Bangla digits (১২৩)</string>
+    <string name="opt_incognito">Incognito (learn nothing, keep no clipboard)</string>
+    <string name="theme_label">Theme</string>
+    <string name="onehand_label">One-handed mode</string>
+    <string name="key_height_label">Key height</string>
+    <string name="shortcuts_label">Text shortcuts (one per line: trigger=full text)</string>
+    <string name="btn_bg_pick">Pick a keyboard background image</string>
+    <string name="btn_bg_clear">Remove image</string>
+    <string name="btn_backup">Export data (backup)</string>
+    <string name="btn_restore">Import data (restore)</string>
+    <string name="backup_done">Exported</string>
+    <string name="restore_done">Imported</string>
+    <string name="restore_fail">This file is not a backup of this keyboard</string>
+    <string name="bg_saved">Background set</string>
+    <string name="bg_removed">Background removed</string>
+    <string name="btn_clear_words">Delete all learned words, predictions and pins</string>
+    <string name="cleared">Deleted</string>
+    <string name="stats_fmt">Typed so far: %1$d words, %2$d characters</string>
+    <string name="test_hint">Type here to test</string>
+    <string name="cheat_title">Phonetic typing guide</string>
+    <string name="acc_shift">Shift</string>
+    <string name="acc_backspace">Backspace</string>
+    <string name="acc_space">Space</string>
+    <string name="acc_language">Switch language</string>
+    <string name="acc_emoji">Emoji</string>
+    <string name="emoji_search_hint">Type a word first, then tap 🔍</string>
+    <string name="emoji_search_title">Search: %s</string>
+    <string name="vibe_label">Key vibration strength</string>
+</resources>

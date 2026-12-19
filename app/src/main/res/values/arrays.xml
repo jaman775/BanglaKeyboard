@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="theme_names">
+        <item>সিস্টেম অনুযায়ী</item>
+        <item>লাইট</item>
+        <item>ডার্ক</item>
+        <item>AMOLED কালো</item>
+        <item>নীল</item>
+        <item>সবুজ</item>
+        <item>গোলাপি</item>
+    </string-array>
+    <string-array name="onehand_names">
+        <item>বন্ধ</item>
+        <item>বাম হাত</item>
+        <item>ডান হাত</item>
+    </string-array>
+    <string-array name="vibe_names">
+        <item>বন্ধ</item>
+        <item>হালকা</item>
+        <item>মাঝারি</item>
+        <item>জোরালো</item>
+    </string-array>
+</resources>
