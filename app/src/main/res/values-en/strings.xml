@@ -4,8 +4,8 @@
     <string name="ime_name">Bangla Keyboard</string>
     <string name="subtype_bn">Bangla (Phonetic)</string>
 
-    <string name="lang_bn">Bangla (Phonetic)</string>
-    <string name="lang_bj">Bangla (Bijoy-style)</string>
+    <string name="lang_bn">Phonetic</string>
+    <string name="lang_jt">Jatiya</string>
     <string name="lang_en">English</string>
 
     <string name="enter_send">Send</string>
@@ -14,6 +14,7 @@
     <string name="enter_next">Next</string>
     <string name="enter_done">Done</string>
 
+    <string name="tool_more">Tools</string>
     <string name="tool_clipboard">Clipboard</string>
     <string name="tool_emoji">Emoji</string>
     <string name="tool_edit">Edit</string>
@@ -64,4 +65,6 @@
     <string name="emoji_search_hint">Type a word first, then tap 🔍</string>
     <string name="emoji_search_title">Search: %s</string>
     <string name="vibe_label">Key vibration strength</string>
+    <string name="shortcuts_hint">adr=Dhaka, Bangladesh\nmail=name@example.com</string>
+    <string name="cheat_body">ami → আমি\ntumi → তুমি\nbangla → বাংলা\nkemon → কেমন\nboi → বই\nbhalo → ভালো\ntOmar → তোমার (capital O = ো)\ndhonyobad → ধন্যবাদ\nkkhoma → ক্ষমা\nongko → অঙ্ক\nhocche → হচ্ছে\n\nT Th D Dh N → ট ঠ ড ঢ ণ\nt th d dh n → ত থ দ ধ ন\nR Rh → ড় ঢ়\nrri → ঋ / ৃ\nsh S Sh → শ শ ষ\nz → য (ya-phala: kz → ক্য)\n\nTap ⇧ for capitals, twice for caps lock.\nDouble-tap space for a danda (।).\nDrag on the space bar to move the cursor; long-press it to switch Phonetic / Jatiya / English.\nLong-press a key for the small hint character in its corner (digits, symbols, independent vowels).\nHold backspace to delete words.\nTap ⋯ for clipboard, emoji, edit tools, voice and more.</string>
 </resources>

@@ -35,14 +35,14 @@ class SettingsActivity : Activity() {
         setContentView(R.layout.activity_settings)
         val prefs = Prefs.get(this)
 
-        bindSwitch(R.id.sw_number_row, Prefs.NUMBER_ROW, true)
+        bindSwitch(R.id.sw_number_row, Prefs.NUMBER_ROW, false)
         bindSwitch(R.id.sw_sound, Prefs.SOUND, false)
         bindSwitch(R.id.sw_bangla_digits, Prefs.BANGLA_DIGITS, false)
         bindSwitch(R.id.sw_incognito, Prefs.INCOGNITO, false)
 
         val preview = findViewById<ThemePreviewView>(R.id.theme_preview)
-        preview.theme = prefs.getString(Prefs.THEME, "system") ?: "system"
-        bindSpinner(R.id.sp_theme, R.array.theme_names, Palette.THEME_VALUES, Prefs.THEME, "system") {
+        preview.theme = prefs.getString(Prefs.THEME, "gradient") ?: "gradient"
+        bindSpinner(R.id.sp_theme, R.array.theme_names, Palette.THEME_VALUES, Prefs.THEME, "gradient") {
             preview.theme = it
         }
         bindSpinner(R.id.sp_onehand, R.array.onehand_names, ONE_HAND_VALUES, Prefs.ONE_HAND, "off")

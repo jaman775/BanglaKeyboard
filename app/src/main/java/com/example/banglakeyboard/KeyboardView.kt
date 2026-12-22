@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Bundle
@@ -21,8 +22,8 @@ import androidx.customview.widget.ExploreByTouchHelper
 import kotlin.math.abs
 
 /**
- * নিজে আঁকা কীবোর্ড ভিউ: মাল্টি-টাচ, লং-প্রেস, ব্যাকস্পেস রিপিট,
- * স্পেসবারে সোয়াইপ করে কার্সর সরানো, থিম ও কাস্টম ব্যাকগ্রাউন্ড ছবি।
+ * নিজে আঁকা কীবোর্ড ভিউ: মাল্টি-টাচ, লং-প্রেস (কীর কোণে ছোট ইঙ্গিত সহ),
+ * স্পেসবারে টেনে কার্সর সরানো, আইকন-আঁকা শিফট/ব্যাকস্পেস, গ্রেডিয়েন্ট/ছবির ব্যাকগ্রাউন্ড।
  */
 class KeyboardView @JvmOverloads constructor(
     context: Context,
@@ -31,7 +32,8 @@ class KeyboardView @JvmOverloads constructor(
 
     interface Listener {
         fun onKey(key: Key, repeatCount: Int)
-        fun onLongPress(key: Key)
+        /** hold = এই কীর লং-প্রেসের অক্ষর (স্পেসের ক্ষেত্রে null হতে পারে) */
+        fun onLongPress(key: Key, hold: String?)
         fun onSpaceSwipe(steps: Int)
     }
 
@@ -76,7 +78,7 @@ class KeyboardView @JvmOverloads constructor(
     private val padTop = 4f * density
     private val padBottom = 6f * density
     private val gap = 3f * density
-    private val radius = 8f * density
+    private val radius = 9f * density
 
     private var rows: List<List<Key>> = emptyList()
     private val boxes = ArrayList<KeyBox>()
@@ -84,7 +86,17 @@ class KeyboardView @JvmOverloads constructor(
     private val longPressRunnables = HashMap<Int, Runnable>()
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1f * density
+    }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+    private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val iconStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val iconPath = Path()
 
     private val handler = Handler(Looper.getMainLooper())
     private var repeatKey: Key? = null
@@ -146,11 +158,12 @@ class KeyboardView @JvmOverloads constructor(
         KeyType.SHIFT -> context.getString(R.string.acc_shift)
         KeyType.BACKSPACE -> context.getString(R.string.acc_backspace)
         KeyType.SPACE -> context.getString(R.string.acc_space)
-        KeyType.LANG -> context.getString(R.string.acc_language)
         KeyType.EMOJI -> context.getString(R.string.acc_emoji)
         KeyType.ENTER -> enterLabel
         else -> labelFor(k)
     }
+
+    // ---------------------------------------------------------------- লেআউট
 
     fun heightForRows(n: Int): Int = (padTop + padBottom + n * rowHeight).toInt()
 
@@ -194,23 +207,29 @@ class KeyboardView @JvmOverloads constructor(
         }
     }
 
+    // ---------------------------------------------------------------- আঁকা
+
+    private fun holdFor(k: Key): String? =
+        if (shiftState != ShiftState.OFF) k.holdShifted else k.hold
+
     override fun onDraw(canvas: Canvas) {
         val bmp = backgroundBitmap
         if (bmp != null) {
             canvas.drawBitmap(bmp, null, RectF(0f, 0f, width.toFloat(), height.toFloat()), null)
             canvas.drawColor(0x55000000)
-        } else {
+        } else if (!palette.isGradient) {
             canvas.drawColor(palette.background)
         }
+        // গ্রেডিয়েন্ট থিমে ব্যাকগ্রাউন্ড অভিভাবক ভিউ আঁকে
 
         for (b in boxes) {
             val k = b.key
             if (k.type == KeyType.SPACER) continue
 
             val pressed = active.values.any { it.key === k }
-            val accent = k.type == KeyType.ENTER ||
-                    (k.type == KeyType.SHIFT && shiftState != ShiftState.OFF)
-            val func = k.type != KeyType.CHAR && k.type != KeyType.SPACE
+            val accent = k.type == KeyType.ENTER
+            val func = k.type != KeyType.CHAR && k.type != KeyType.SPACE &&
+                    k.type != KeyType.EMOJI
 
             bgPaint.color = when {
                 pressed -> palette.pressed
@@ -218,30 +237,108 @@ class KeyboardView @JvmOverloads constructor(
                 func -> palette.funcKey
                 else -> palette.key
             }
-            if (bmp != null) bgPaint.alpha = 190
+            if (bmp != null && !palette.isGradient) bgPaint.alpha = 190
             canvas.drawRoundRect(b.draw, radius, radius, bgPaint)
+            if (palette.keyBorder != 0) {
+                strokePaint.color = palette.keyBorder
+                canvas.drawRoundRect(b.draw, radius, radius, strokePaint)
+            }
 
-            val raw = labelFor(k)
-            textPaint.color = if (accent && !pressed) palette.accentText else palette.text
-            textPaint.textSize = (if (raw.codePointCount(0, raw.length) <= 1) 22f else 14f) * density
-            val label = displayLabel(raw)
-            val y = b.draw.centerY() - (textPaint.descent() + textPaint.ascent()) / 2
-            canvas.drawText(label, b.draw.centerX(), y, textPaint)
+            val fg = if (accent && !pressed) palette.accentText else palette.text
 
-            // লং-প্রেস ইঙ্গিত (ছোট অক্ষর, ডান-উপরে)
-            val hint = k.hold
-            if (hint != null && k.type == KeyType.CHAR && hint.length == 1) {
-                textPaint.textSize = 10f * density
-                textPaint.alpha = 140
+            when (k.type) {
+                KeyType.SHIFT -> drawShiftIcon(
+                    canvas, b.draw,
+                    if (shiftState != ShiftState.OFF) palette.shiftOn else fg,
+                    shiftState == ShiftState.LOCK
+                )
+                KeyType.BACKSPACE -> drawBackspaceIcon(
+                    canvas, b.draw, fg,
+                    if (palette.isGradient) palette.gradientBottom else palette.funcKey
+                )
+                else -> drawLabel(canvas, b, k, fg)
+            }
+
+            // লং-প্রেস ইঙ্গিত: কীর ডান-উপরে ছোট অক্ষর
+            val hint = if (k.type == KeyType.CHAR) holdFor(k) else null
+            if (hint != null && hint.codePointCount(0, hint.length) <= 2) {
+                textPaint.color = palette.text
+                textPaint.textSize = 11f * density
+                textPaint.alpha = 150
                 canvas.drawText(
                     displayLabel(hint),
-                    b.draw.right - 9f * density,
-                    b.draw.top + 13f * density,
+                    b.draw.right - 11f * density,
+                    b.draw.top + 15f * density,
                     textPaint
                 )
                 textPaint.alpha = 255
             }
         }
+    }
+
+    private fun drawLabel(canvas: Canvas, b: KeyBox, k: Key, fg: Int) {
+        val raw = labelFor(k)
+        val cps = raw.codePointCount(0, raw.length)
+        textPaint.color = fg
+        textPaint.textSize = (when {
+            cps <= 1 -> 22f
+            cps <= 4 -> 16f
+            else -> 15f
+        }) * density
+        val y = b.draw.centerY() - (textPaint.descent() + textPaint.ascent()) / 2
+        canvas.drawText(displayLabel(raw), b.draw.centerX(), y, textPaint)
+
+        // স্পেসবারে দুই পাশে তীর: টানলে কার্সর সরে, চেপে ধরলে লেআউট বদলায়
+        if (k.type == KeyType.SPACE) {
+            textPaint.textSize = 12f * density
+            textPaint.alpha = 170
+            canvas.drawText("◀", b.draw.left + 28f * density, y, textPaint)
+            canvas.drawText("▶", b.draw.right - 28f * density, y, textPaint)
+            textPaint.alpha = 255
+        }
+    }
+
+    private fun drawShiftIcon(c: Canvas, r: RectF, color: Int, lock: Boolean) {
+        val cx = r.centerX()
+        val cy = r.centerY() - (if (lock) 2f * density else 0f)
+        val s = 9f * density
+        iconPath.reset()
+        iconPath.moveTo(cx, cy - s)
+        iconPath.lineTo(cx + s * 1.1f, cy + s * 0.1f)
+        iconPath.lineTo(cx + s * 0.45f, cy + s * 0.1f)
+        iconPath.lineTo(cx + s * 0.45f, cy + s * 0.9f)
+        iconPath.lineTo(cx - s * 0.45f, cy + s * 0.9f)
+        iconPath.lineTo(cx - s * 0.45f, cy + s * 0.1f)
+        iconPath.lineTo(cx - s * 1.1f, cy + s * 0.1f)
+        iconPath.close()
+        iconPaint.color = color
+        c.drawPath(iconPath, iconPaint)
+        if (lock) {
+            c.drawRect(cx - s * 0.45f, cy + s * 1.15f, cx + s * 0.45f, cy + s * 1.4f, iconPaint)
+        }
+    }
+
+    private fun drawBackspaceIcon(c: Canvas, r: RectF, fg: Int, cut: Int) {
+        val cx = r.centerX()
+        val cy = r.centerY()
+        val w = 12f * density
+        val h = 8.5f * density
+        iconPath.reset()
+        iconPath.moveTo(cx - w, cy)
+        iconPath.lineTo(cx - w * 0.35f, cy - h)
+        iconPath.lineTo(cx + w, cy - h)
+        iconPath.lineTo(cx + w, cy + h)
+        iconPath.lineTo(cx - w * 0.35f, cy + h)
+        iconPath.close()
+        iconPaint.color = fg
+        c.drawPath(iconPath, iconPaint)
+
+        iconStroke.color = cut
+        iconStroke.strokeWidth = 2f * density
+        val x0 = cx + w * 0.15f
+        val d = 3.6f * density
+        c.drawLine(x0 - d, cy - d, x0 + d, cy + d, iconStroke)
+        c.drawLine(x0 - d, cy + d, x0 + d, cy - d, iconStroke)
     }
 
     private fun labelFor(k: Key): String = when (k.type) {
@@ -252,9 +349,9 @@ class KeyboardView @JvmOverloads constructor(
             shiftState != ShiftState.OFF && k.shifted != null -> k.shifted
             shiftState != ShiftState.OFF && k.label.length == 1 && k.label[0] in 'a'..'z' ->
                 k.label.uppercase()
-            else -> k.label
+            else -> k.display ?: k.label
         }
-        else -> k.label
+        else -> k.display ?: k.label
     }
 
     /** কার/হসন্ত একা থাকলে আগে ◌ বসিয়ে দেখানো */
@@ -265,6 +362,8 @@ class KeyboardView @JvmOverloads constructor(
             t == Character.COMBINING_SPACING_MARK.toInt()
         ) "\u25CC$s" else s
     }
+
+    // ---------------------------------------------------------------- টাচ
 
     private fun keyAt(x: Float, y: Float): Key? {
         if (boxes.isEmpty() || rows.isEmpty()) return null
@@ -294,6 +393,7 @@ class KeyboardView @JvmOverloads constructor(
                         if (p.swiping || abs(x - p.startX) > step) {
                             p.swiping = true
                             p.consumed = true
+                            cancelLongPress(id)
                             val steps = ((x - p.lastStepX) / step).toInt()
                             if (steps != 0) {
                                 listener?.onSpaceSwipe(steps)
@@ -332,35 +432,42 @@ class KeyboardView @JvmOverloads constructor(
         if (key.type == KeyType.BACKSPACE) {
             listener?.onKey(key, 0)
             startRepeat(key)
-        } else if (key.hold != null) {
-            val r = Runnable {
-                val cur = active[id]
-                if (cur === p && !p.consumed) {
-                    p.consumed = true
-                    if (vibeLevel > 0) Haptics.buzz(context, 3)
-                    listener?.onLongPress(p.key)
+        } else {
+            val hold = holdFor(key)
+            if (hold != null || key.type == KeyType.SPACE) {
+                val r = Runnable {
+                    val cur = active[id]
+                    if (cur === p && !p.consumed) {
+                        p.consumed = true
+                        if (vibeLevel > 0) Haptics.buzz(context, 3)
+                        listener?.onLongPress(p.key, hold)
+                    }
                 }
+                longPressRunnables[id] = r
+                handler.postDelayed(r, if (key.type == KeyType.SPACE) 550 else 380)
             }
-            longPressRunnables[id] = r
-            handler.postDelayed(r, 380)
         }
         invalidate()
     }
 
     private fun cancelKey(id: Int) {
         val p = active.remove(id)
-        longPressRunnables.remove(id)?.let { handler.removeCallbacks(it) }
+        cancelLongPress(id)
         if (p?.key?.type == KeyType.BACKSPACE) stopRepeat()
         invalidate()
     }
 
     private fun release(id: Int) {
         val p = active.remove(id) ?: return
-        longPressRunnables.remove(id)?.let { handler.removeCallbacks(it) }
+        cancelLongPress(id)
         when {
             p.key.type == KeyType.BACKSPACE -> stopRepeat()
             !p.consumed -> listener?.onKey(p.key, 0)
         }
+    }
+
+    private fun cancelLongPress(id: Int) {
+        longPressRunnables.remove(id)?.let { handler.removeCallbacks(it) }
     }
 
     private fun cancelAllLongPress() {

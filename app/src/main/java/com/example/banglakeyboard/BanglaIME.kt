@@ -29,7 +29,7 @@ import java.time.LocalDate
 
 class BanglaIME : InputMethodService(), KeyboardView.Listener {
 
-    private enum class Page { LETTERS, SYMBOLS }
+    private enum class Page { LETTERS, SYMBOLS1, SYMBOLS2 }
 
     /** সাজেশন বারের একটি ঘরে ট্যাপ করলে যা হবে */
     private class Slot(
@@ -121,7 +121,7 @@ class BanglaIME : InputMethodService(), KeyboardView.Listener {
     override fun onEvaluateFullscreenMode(): Boolean = false
 
     private fun currentStamp(): String =
-        (prefs.getString(Prefs.THEME, "system") ?: "system") + "|" +
+        (prefs.getString(Prefs.THEME, "gradient") ?: "gradient") + "|" +
                 File(filesDir, "kb_bg.jpg").lastModified()
 
     private fun loadBackground(): Bitmap? {
@@ -138,35 +138,46 @@ class BanglaIME : InputMethodService(), KeyboardView.Listener {
         cornerRadius = 8f * resources.displayMetrics.density
     }
 
+    private fun iconButton(label: String, palette: Palette, desc: String, onClick: () -> Unit): TextView =
+        TextView(this).apply {
+            text = label
+            textSize = 20f
+            gravity = Gravity.CENTER
+            setTextColor(palette.text)
+            contentDescription = desc
+            setOnClickListener { onClick() }
+        }
+
     override fun onCreateInputView(): View {
-        val theme = prefs.getString(Prefs.THEME, "system") ?: "system"
+        val theme = prefs.getString(Prefs.THEME, "gradient") ?: "gradient"
         val palette = Palette.forContext(this, theme)
         viewStamp = currentStamp()
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(palette.background)
-        }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        palette.applyTo(root)
 
-        // উপরের বার: [⋯] + (সাজেশন | টুলস)
+        // উপরের বার: [⋯] [সাজেশন | টুলস] [🎤]
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val toggle = TextView(this).apply {
-            text = "⋯"
-            textSize = 24f
-            gravity = Gravity.CENTER
-            setTextColor(palette.text)
-            setOnClickListener { toggleTools() }
-        }
-        topBar.addView(toggle, LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.MATCH_PARENT))
+        topBar.addView(
+            iconButton("⋯", palette, getString(R.string.tool_more)) { toggleTools() },
+            LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.MATCH_PARENT)
+        )
 
         val frame = FrameLayout(this)
 
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val slots = ArrayList<TextView>()
-        repeat(3) {
+        for (i in 0 until 3) {
+            if (i > 0) {
+                val sep = View(this)
+                sep.setBackgroundColor((palette.text and 0x00FFFFFF) or 0x44000000)
+                val lp = LinearLayout.LayoutParams(dp(1), dp(22))
+                lp.gravity = Gravity.CENTER_VERTICAL
+                row.addView(sep, lp)
+            }
             val tv = TextView(this).apply {
                 gravity = Gravity.CENTER
                 textSize = 18f
@@ -187,21 +198,15 @@ class BanglaIME : InputMethodService(), KeyboardView.Listener {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        for ((label, action) in tools()) {
-            val chip = TextView(this).apply {
-                text = label
-                textSize = 14f
-                setTextColor(palette.text)
-                gravity = Gravity.CENTER
-                setPadding(dp(12), 0, dp(12), 0)
-                background = rounded(palette.key)
-                setOnClickListener {
-                    hideTools()
-                    action()
-                }
+        for ((icon, desc, action) in tools()) {
+            val chip = iconButton(icon, palette, desc) {
+                hideTools()
+                action()
             }
-            toolsRow.addView(chip, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)).apply { setMargins(dp(3), 0, dp(3), 0) })
+            chip.background = rounded(palette.key)
+            toolsRow.addView(chip, LinearLayout.LayoutParams(dp(44), dp(36)).apply {
+                setMargins(dp(3), 0, dp(3), 0)
+            })
         }
         val hs = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
@@ -213,6 +218,10 @@ class BanglaIME : InputMethodService(), KeyboardView.Listener {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         topBar.addView(frame, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        topBar.addView(
+            iconButton("🎤", palette, getString(R.string.tool_voice)) { startVoice() },
+            LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.MATCH_PARENT)
+        )
         root.addView(topBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
 
         // বডি: কীবোর্ড অথবা প্যানেল
@@ -256,7 +265,7 @@ class BanglaIME : InputMethodService(), KeyboardView.Listener {
         shortcuts = Prefs.parseShortcuts(prefs.getString(Prefs.SHORTCUTS, ""))
         userMode = InputMode.from(prefs.getString(Prefs.MODE, "bn"))
         detectField(info)
-        page = if (isNumericField) Page.SYMBOLS else Page.LETTERS
+        page = if (isNumericField) Page.SYMBOLS1 else Page.LETTERS
         shift = ShiftState.OFF
 
         keyboardView.vibeLevel = Haptics.level(prefs)
@@ -349,18 +358,22 @@ class BanglaIME : InputMethodService(), KeyboardView.Listener {
     private fun refreshLayout() {
         if (!::keyboardView.isInitialized) return
         val mode = effectiveMode
-        val numberRow = prefs.getBoolean(Prefs.NUMBER_ROW, true)
+        val bangla = mode != InputMode.ENGLISH
+        val numberRow = prefs.getBoolean(Prefs.NUMBER_ROW, false)
         val bnDigits = prefs.getBoolean(Prefs.BANGLA_DIGITS, false)
 
         keyboardView.setLayout(
-            if (page == Page.LETTERS) Layouts.letters(mode, numberRow, bnDigits)
-            else Layouts.symbols(mode != InputMode.ENGLISH, bnDigits)
+            when (page) {
+                Page.LETTERS -> Layouts.letters(mode, numberRow, bnDigits)
+                Page.SYMBOLS1 -> Layouts.symbols1(bangla)
+                Page.SYMBOLS2 -> Layouts.symbols2(bangla)
+            }
         )
         keyboardView.shiftState = shift
         keyboardView.spaceLabel = getString(
             when (mode) {
                 InputMode.PHONETIC -> R.string.lang_bn
-                InputMode.BIJOY -> R.string.lang_bj
+                InputMode.JATIYA -> R.string.lang_jt
                 InputMode.ENGLISH -> R.string.lang_en
             }
         )
@@ -391,16 +404,18 @@ class BanglaIME : InputMethodService(), KeyboardView.Listener {
             KeyType.SHIFT -> handleShift()
             KeyType.SYMBOLS -> {
                 commitComposing()
-                page = if (page == Page.LETTERS) Page.SYMBOLS else Page.LETTERS
+                page = if (page == Page.LETTERS) Page.SYMBOLS1 else Page.LETTERS
                 refreshLayout()
             }
-            KeyType.LANG -> {
+            KeyType.MORE -> {
                 commitComposing()
-                userMode = userMode.next()
-                prefs.edit().putString(Prefs.MODE, userMode.prefValue).apply()
+                page = Page.SYMBOLS2
                 refreshLayout()
-                showNextWordsOrClip()
-                updateAutoCaps()
+            }
+            KeyType.SYM1 -> {
+                commitComposing()
+                page = Page.SYMBOLS1
+                refreshLayout()
             }
             KeyType.EMOJI -> {
                 commitComposing()
@@ -410,11 +425,25 @@ class BanglaIME : InputMethodService(), KeyboardView.Listener {
         }
     }
 
-    override fun onLongPress(key: Key) {
-        val t = key.hold ?: return
+    override fun onLongPress(key: Key, hold: String?) {
+        if (key.type == KeyType.SPACE) {
+            cycleMode()
+            return
+        }
+        val t = hold ?: return
         commitComposing()
         currentInputConnection?.commitText(t, 1)
         consumeShift()
+    }
+
+    /** স্পেস চেপে ধরলে: ফোনেটিক → জাতীয় → English */
+    private fun cycleMode() {
+        commitComposing()
+        userMode = userMode.next()
+        prefs.edit().putString(Prefs.MODE, userMode.prefValue).apply()
+        refreshLayout()
+        showNextWordsOrClip()
+        updateAutoCaps()
     }
 
     override fun onSpaceSwipe(steps: Int) {
@@ -448,7 +477,7 @@ class BanglaIME : InputMethodService(), KeyboardView.Listener {
         consumeShift()
         if (text.length == 1 && text[0] in ",.।!?;:") lastWord = ""
         updateAutoCaps()
-        if (effectiveMode == InputMode.BIJOY) refreshBijoySuggestions()
+        if (effectiveMode == InputMode.JATIYA) refreshDirectBanglaSuggestions()
     }
 
     private fun handleSpace() {
@@ -458,7 +487,7 @@ class BanglaIME : InputMethodService(), KeyboardView.Listener {
         if (buf.isNotEmpty()) {
             commitComposing()
         } else {
-            if (effectiveMode == InputMode.BIJOY) {
+            if (effectiveMode == InputMode.JATIYA) {
                 val w = currentBanglaWord()
                 if (w.length >= 2) registerWord(w)
             }
@@ -499,7 +528,7 @@ class BanglaIME : InputMethodService(), KeyboardView.Listener {
         }
         if (repeatCount >= 14) deleteWordBeforeCursor() else sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
         updateAutoCaps()
-        if (effectiveMode == InputMode.BIJOY) refreshBijoySuggestions() else clearSuggestions()
+        if (effectiveMode == InputMode.JATIYA) refreshDirectBanglaSuggestions() else clearSuggestions()
     }
 
     private fun deleteWordBeforeCursor() {
@@ -659,7 +688,7 @@ class BanglaIME : InputMethodService(), KeyboardView.Listener {
         return before.substring(i)
     }
 
-    private fun refreshBijoySuggestions() {
+    private fun refreshDirectBanglaSuggestions() {
         if (suggestionSlots.size < 3) return
         val w = currentBanglaWord()
         if (w.isEmpty() || !showSuggestions) {
@@ -704,16 +733,16 @@ class BanglaIME : InputMethodService(), KeyboardView.Listener {
 
     // ---------------------------------------------------------------- টুলস স্ট্রিপ ও প্যানেল
 
-    private fun tools(): List<Pair<String, () -> Unit>> = listOf(
-        "📋 " + getString(R.string.tool_clipboard) to { openClipboard() },
-        "😊 " + getString(R.string.tool_emoji) to { openEmoji() },
-        "✂ " + getString(R.string.tool_edit) to { openEdit() },
-        "Aa " + getString(R.string.tool_text) to { openTextTools() },
-        "💬 " + getString(R.string.tool_phrases) to { openPhrases() },
-        "🎤 " + getString(R.string.tool_voice) to { startVoice() },
-        "👆 " + getString(R.string.tool_onehand) to { cycleOneHand() },
-        "🕶 " + getString(R.string.tool_incognito) to { toggleIncognito() },
-        "⚙ " + getString(R.string.tool_settings) to { openSettings() }
+    /** (আইকন, বিবরণ, কাজ) */
+    private fun tools(): List<Triple<String, String, () -> Unit>> = listOf(
+        Triple("📋", getString(R.string.tool_clipboard), { openClipboard() }),
+        Triple("😊", getString(R.string.tool_emoji), { openEmoji() }),
+        Triple("✂", getString(R.string.tool_edit), { openEdit() }),
+        Triple("Aa", getString(R.string.tool_text), { openTextTools() }),
+        Triple("💬", getString(R.string.tool_phrases), { openPhrases() }),
+        Triple("👆", getString(R.string.tool_onehand), { cycleOneHand() }),
+        Triple("🕶", getString(R.string.tool_incognito), { toggleIncognito() }),
+        Triple("⚙", getString(R.string.tool_settings), { openSettings() })
     )
 
     private fun toggleTools() {

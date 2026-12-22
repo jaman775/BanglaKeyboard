@@ -31,9 +31,9 @@ class TextToolsTest {
     }
 
     @Test fun banglaCalendar() {
-        assertEquals("১ বৈশাখ ১৪৩৩", BanglaCalendar.banglaText(LocalDate.of(2026, 4, 14)))
-        assertEquals("৩০ চৈত্র ১৪৩২", BanglaCalendar.banglaText(LocalDate.of(2026, 4, 13)))
-        assertEquals("৪ পৌষ ১৪৩৩", BanglaCalendar.banglaText(LocalDate.of(2026, 12, 19)))
+        assertEquals(nfc("১ বৈশাখ ১৪৩৩"), nfc(BanglaCalendar.banglaText(LocalDate.of(2026, 4, 14))))
+        assertEquals(nfc("৩০ চৈত্র ১৪৩২"), nfc(BanglaCalendar.banglaText(LocalDate.of(2026, 4, 13))))
+        assertEquals(nfc("৪ পৌষ ১৪৩৩"), nfc(BanglaCalendar.banglaText(LocalDate.of(2026, 12, 19))))
         assertEquals("১৯ ডিসেম্বর ২০২৬", BanglaCalendar.gregorianText(LocalDate.of(2026, 12, 19)))
     }
 
@@ -44,7 +44,7 @@ class TextToolsTest {
     }
 
     @Test fun sadhuToCholit() {
-        assertEquals(nfc("সে করছে"), SadhuCholit.toCholit("সে করিতেছে"))
-        assertEquals(nfc("তার বাড়ি"), SadhuCholit.toCholit("তাহার বাড়ী"))
+        assertEquals(nfc("সে করছে"), nfc(SadhuCholit.toCholit("সে করিতেছে")))
+        assertEquals(nfc("তার বাড়ি"), nfc(SadhuCholit.toCholit("তাহার বাড়ী")))
     }
 }

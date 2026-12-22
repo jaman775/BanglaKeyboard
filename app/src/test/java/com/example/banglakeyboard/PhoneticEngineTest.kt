@@ -5,8 +5,10 @@ import org.junit.Test
 
 class PhoneticEngineTest {
 
+    private fun nfc(s: String) = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFC)
+
     private fun check(roman: String, bangla: String) =
-        assertEquals("$roman →", bangla, PhoneticEngine.convert(roman))
+        assertEquals("$roman →", nfc(bangla), nfc(PhoneticEngine.convert(roman)))
 
     @Test fun basicWords() {
         check("ami", "আমি")

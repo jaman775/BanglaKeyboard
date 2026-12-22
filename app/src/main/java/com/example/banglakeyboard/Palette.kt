@@ -3,6 +3,8 @@ package com.example.banglakeyboard
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.View
 
 class Palette(
     val background: Int,
@@ -11,13 +13,44 @@ class Palette(
     val pressed: Int,
     val text: Int,
     val accent: Int,
-    val accentText: Int
+    val accentText: Int,
+    /** গ্রেডিয়েন্ট থিমের তিন রং (০ হলে সাধারণ থিম) */
+    val gradientTop: Int = 0,
+    val gradientMid: Int = 0,
+    val gradientBottom: Int = 0,
+    /** কীর সরু বর্ডার (০ হলে নেই) */
+    val keyBorder: Int = 0,
+    /** শিফট চালু থাকলে তীরের রং */
+    val shiftOn: Int = accent
 ) {
+    val isGradient: Boolean get() = gradientTop != 0
+
+    /** ভিউয়ের ব্যাকগ্রাউন্ডে থিম বসায় */
+    fun applyTo(v: View) {
+        if (isGradient) {
+            v.background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(gradientTop, gradientMid, gradientBottom)
+            )
+        } else {
+            v.setBackgroundColor(background)
+        }
+    }
+
     companion object {
-        val THEME_VALUES = listOf("system", "light", "dark", "amoled", "blue", "green", "pink")
+        val THEME_VALUES = listOf("gradient", "system", "light", "dark", "amoled", "blue", "green", "pink")
 
         private fun c(hex: String) = Color.parseColor(hex)
 
+        private val GRADIENT by lazy {
+            Palette(
+                background = c("#A257A6"), key = c("#33FFFFFF"), funcKey = c("#26FFFFFF"),
+                pressed = c("#66FFFFFF"), text = c("#FFFFFF"), accent = c("#80402C8C"),
+                accentText = c("#FFFFFF"),
+                gradientTop = c("#F0709A"), gradientMid = c("#A057A8"), gradientBottom = c("#6B49BA"),
+                keyBorder = c("#44FFFFFF"), shiftOn = c("#5ED9B8")
+            )
+        }
         private val LIGHT by lazy {
             Palette(c("#E8EAED"), c("#FFFFFF"), c("#C7CBD1"), c("#BFC5CC"), c("#1F1F1F"), c("#1A73E8"), c("#FFFFFF"))
         }
@@ -37,10 +70,11 @@ class Palette(
             Palette(c("#FCE4EC"), c("#FFFFFF"), c("#F8BBD0"), c("#F48FB1"), c("#4A1424"), c("#D81B60"), c("#FFFFFF"))
         }
 
-        fun forContext(context: Context, theme: String = "system"): Palette {
+        fun forContext(context: Context, theme: String = "gradient"): Palette {
             val night = (context.resources.configuration.uiMode and
                     Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
             return when (theme) {
+                "gradient" -> GRADIENT
                 "light" -> LIGHT
                 "dark" -> DARK
                 "amoled" -> AMOLED

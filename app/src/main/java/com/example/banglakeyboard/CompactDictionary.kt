@@ -22,7 +22,7 @@ class CompactDictionary private constructor(
 
     private fun freq(i: Int): Int = freqs[i].toInt() and 0xFF
     private fun length(i: Int): Int = offsets[i + 1] - offsets[i]
-    private fun word(i: Int): String = String(bytes, offsets[i], length(i), Charsets.UTF_8)
+    private fun wordAt(i: Int): String = String(bytes, offsets[i], length(i), Charsets.UTF_8)
 
     /** word[i] এবং key-এর বাইট তুলনা (unsigned, lexicographic) */
     private fun compare(i: Int, key: ByteArray): Int {
@@ -74,7 +74,7 @@ class CompactDictionary private constructor(
             i++
             scanned++
         }
-        return best.filter { it >= 0 }.map { word(it) }
+        return best.filter { it >= 0 }.map { wordAt(it) }
     }
 
     private fun insertBest(best: IntArray, idx: Int) {
@@ -100,13 +100,13 @@ class CompactDictionary private constructor(
         var scanned = 0
         while (i < size && startsWith(i, key) && scanned < 30000) {
             if (abs(length(i) - wlen) <= 3) {
-                val cand = word(i)
+                val cand = wordAt(i)
                 if (cand != word && editDistanceAtMostOne(word, cand)) found.add(i)
             }
             i++
             scanned++
         }
-        return found.sortedByDescending { freq(it) }.take(limit).map { word(it) }
+        return found.sortedByDescending { freq(it) }.take(limit).map { wordAt(it) }
     }
 
     companion object {
