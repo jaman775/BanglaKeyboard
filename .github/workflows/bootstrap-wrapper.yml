@@ -1,11 +1,15 @@
 name: Add Gradle wrapper
 
-# Run once from the Actions tab. It commits the Gradle wrapper to the current branch.
+# Runs when this file is committed to main (or manually). Commits the wrapper, then starts Android CI.
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/bootstrap-wrapper.yml']
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: write # push the wrapper
+  actions: write  # start Android CI
 
 jobs:
   wrapper:
@@ -35,7 +39,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gradlew gradlew.bat gradle/wrapper
+          git add -f gradlew gradlew.bat gradle/wrapper
           git update-index --chmod=+x gradlew
           if git diff --cached --quiet; then
             echo "Wrapper already up to date."
@@ -43,3 +47,9 @@ jobs:
             git commit -m "Add Gradle $GRADLE_VERSION wrapper"
             git push
           fi
+
+      # A push made with GITHUB_TOKEN starts no workflows, so start CI explicitly.
+      - name: Start Android CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run android-ci.yml --ref "$GITHUB_REF_NAME"
