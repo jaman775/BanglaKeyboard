@@ -5,32 +5,19 @@
 | Android CI | `.github/workflows/android-ci.yml` | push or pull request to `main`, manual | debug APK, test and lint reports |
 | Android Release | `.github/workflows/android-release.yml` | tags `v*`, manual | signed APK and AAB; GitHub Release for tags |
 
-## 0. Required first: the Gradle build files
-The source package these workflows were written against had no build files. Your project folder must contain:
+## 0. Build files (one-time setup)
+The repository needs `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `app/build.gradle.kts`,
+`app/signing.gradle`, `app/proguard-rules.pro` and the app source in `app/src/`.
 
-- `gradlew`, `gradlew.bat`
-- `gradle/wrapper/gradle-wrapper.jar` and `gradle-wrapper.properties`
-- `settings.gradle.kts`, `build.gradle.kts`, `app/build.gradle.kts`, `gradle.properties`
-- `gradle/libs.versions.toml`, if your template uses one
-- `app/proguard-rules.pro`, if your release build refers to it
+The Gradle wrapper includes a binary jar. After pushing the files above to `main`, open
+**Actions > Add Gradle wrapper > Run workflow**. It commits `gradlew`, `gradlew.bat` and `gradle/wrapper/`.
+Then run **Actions > Android CI > Run workflow** (commits made by a workflow don't start other workflows).
+Run `git pull` before further local work.
 
-They normally come from the Android Studio project. If you don't have them, create an "Empty Activity" project
-(package `com.newsflow.app`, Kotlin DSL) elsewhere, copy these files in, and add the dependencies listed in
-[RELEASE.md](RELEASE.md).
+If the push step is refused, set **Settings > Actions > General > Workflow permissions** to read and write.
 
-Then add this as the **last line** of `app/build.gradle.kts`:
-
-```kotlin
-apply(from = "signing.gradle")
-```
-
-If you already added the signing block from RELEASE.md, you can keep it (same variable names) or remove it.
-
-Check locally (no signing secrets needed):
-
-```bash
-./gradlew testDebugUnitTest lintDebug assembleDebug
-```
+Versions: Android Gradle Plugin 8.13.2, Gradle 8.14.3, Kotlin 2.2.21, KSP 2.2.21-2.0.5, JDK 17,
+compileSdk and targetSdk 36.
 
 ## 1. Create a GitHub repository
 On github.com choose **New repository**, name it `newsflow`, and do not add a README, `.gitignore` or license.
@@ -42,7 +29,6 @@ Run in the project root:
 ```bash
 git init
 git add .
-git update-index --chmod=+x gradlew
 git status                      # no keystore, password file or local.properties should be listed
 git commit -m "Add NewsFlow with GitHub Actions CI/CD"
 git branch -M main
