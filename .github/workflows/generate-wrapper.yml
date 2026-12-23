@@ -1,17 +1,31 @@
 name: Generate Gradle wrapper
-on: workflow_dispatch
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 jobs:
   wrapper:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - id: check
+        run: |
+          if [ -f gradlew ] && [ -f gradlew.bat ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-java@v4
+        if: steps.check.outputs.needed == 'true'
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.check.outputs.needed == 'true'
         with: { gradle-version: '8.11.1' }
       - name: Generate in an empty folder, then copy
+        if: steps.check.outputs.needed == 'true'
         run: |
           mkdir "$RUNNER_TEMP/w" && cd "$RUNNER_TEMP/w"
           touch settings.gradle
@@ -19,7 +33,10 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/gradle/wrapper"
           cp gradlew gradlew.bat "$GITHUB_WORKSPACE/"
           cp gradle/wrapper/gradle-wrapper.jar "$GITHUB_WORKSPACE/gradle/wrapper/"
-      - name: Commit
+      - name: Commit and start Android CI
+        if: steps.check.outputs.needed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -28,3 +45,4 @@ jobs:
           git update-index --chmod=+x gradlew
           git commit -m "Add Gradle wrapper"
           git push
+          gh workflow run android-ci.yml --ref main
