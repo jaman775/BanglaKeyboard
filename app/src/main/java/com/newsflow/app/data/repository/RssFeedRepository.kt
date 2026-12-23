@@ -91,7 +91,10 @@ class RssFeedRepository(private val db: NewsFlowDatabase, private val client: Ok
                         searchText(it.title, it.description, source.name, category))
                 }
                 val old = db.articles().byIds(rows.map { it.id }).associateBy { it.id }
-                val changed = rows.filter { old[it.id] != it }
+                val changed = rows.filter { row ->
+                    val before = old[row.id]
+                    before == null || (before.sourceId == row.sourceId && before != row)
+                }
                 db.articles().upsert(changed)
                 if (!initial) added += changed.filter { it.id !in old && it.publishedAt > now - 86_400_000 }
                 db.sync().insert(SyncHistoryEntity(startedAt = now, success = true, message = null, sourceId = source.id, newCount = changed.size))

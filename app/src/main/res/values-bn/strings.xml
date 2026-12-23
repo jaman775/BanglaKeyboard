@@ -112,4 +112,18 @@
     <string name="unavailable">এই প্রতিবেদনটি আর পাওয়া যাচ্ছে না।</string>
     <string name="contact">যোগাযোগ: %1$s</string>
     <string name="privacy_policy">গোপনীয়তা নীতি</string>
+    <string name="add_website">সংবাদ ওয়েবসাইট যোগ করুন</string>
+    <string name="edit_website">ওয়েবসাইট সম্পাদনা</string>
+    <string name="website_name">ওয়েবসাইটের নাম</string>
+    <string name="website_url">ওয়েবসাইটের ঠিকানা</string>
+    <string name="feed_url">RSS বা Atom ফিডের ঠিকানা (ঐচ্ছিক)</string>
+    <string name="save_website">সংরক্ষণ</string>
+    <string name="cancel">বাতিল</string>
+    <string name="delete">মুছুন</string>
+    <string name="delete_warning">%1$s মুছবেন? সংরক্ষিত ও পড়া প্রতিবেদনসহ এর সব প্রতিবেদন মুছে যাবে।</string>
+    <string name="err_name">ওয়েবসাইটের নাম লিখুন।</string>
+    <string name="err_url">সঠিক ওয়েব ঠিকানা লিখুন।</string>
+    <string name="err_unreachable">নিরাপদভাবে (HTTPS) ওয়েবসাইটে সংযোগ করা যায়নি। ঠিকানা ও ইন্টারনেট সংযোগ পরীক্ষা করুন।</string>
+    <string name="err_no_feed">প্রতিবেদনসহ কোনো RSS বা Atom ফিড পাওয়া যায়নি। ফিডের ঠিকানা দিয়ে চেষ্টা করুন।</string>
+    <string name="err_duplicate">এই ফিড আগে থেকেই যোগ করা আছে।</string>
 </resources>

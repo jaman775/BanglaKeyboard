@@ -1,5 +1,6 @@
 package com.newsflow.app.di
 
+import com.newsflow.app.data.local.MIGRATION_5_6
 import com.newsflow.app.data.local.MIGRATION_4_5
 import com.newsflow.app.core.common.Notifier
 import com.newsflow.app.data.local.MIGRATION_3_4
@@ -19,7 +20,7 @@ import com.newsflow.app.domain.repository.*
 class AppContainer(context: Context) {
     private val app = context.applicationContext
     private val db = Room.databaseBuilder(app, NewsFlowDatabase::class.java, "newsflow.db")
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build()
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).callTimeout(30, TimeUnit.SECONDS)
         .cache(Cache(File(app.cacheDir, "feeds"), 10L * 1024 * 1024)).build()
@@ -28,6 +29,7 @@ class AppContainer(context: Context) {
     private val rss = RssFeedRepository(db, client) { notifier.notify(it) }
     val feeds: FeedRepository = rss
     val sync: SyncRepository = rss
+    val customSources: CustomSourceRepository = RoomCustomSourceRepository(db, client)
     val network = NetworkMonitor(app)
 
     val settings: SettingsRepository = DataStoreSettingsRepository(app)

@@ -23,6 +23,11 @@ interface SyncRepository {
     suspend fun sync(): Set<String>
     suspend fun canRetry(failed: Set<String>): Boolean
 }
+interface CustomSourceRepository {
+    /** A null id adds a source; otherwise it edits that custom source. */
+    suspend fun save(id: String?, name: String, website: String, feed: String): SaveResult
+    suspend fun delete(id: String)
+}
 interface SourceRepository { val sources: Flow<List<Publisher>> }
 interface BookmarkRepository { val ids: Flow<Set<String>>; suspend fun toggle(id: String) }
 interface FollowingRepository { val ids: Flow<Set<String>>; suspend fun toggle(id: String) }

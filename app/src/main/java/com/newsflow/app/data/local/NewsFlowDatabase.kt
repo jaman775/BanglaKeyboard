@@ -10,7 +10,7 @@ import androidx.room.*
 @Database(
     entities = [NewsArticleEntity::class, NewsSourceEntity::class, CategoryEntity::class, BookmarkEntity::class,
         FollowedSourceEntity::class, ReadingHistoryEntity::class, UserPreferenceEntity::class, SyncHistoryEntity::class, NotificationEntity::class],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class NewsFlowDatabase : RoomDatabase() {
@@ -72,5 +72,12 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
                 "`publisher` TEXT NOT NULL, `type` TEXT NOT NULL, `postedAt` INTEGER NOT NULL, " +
                 "`read` INTEGER NOT NULL, `cleared` INTEGER NOT NULL, PRIMARY KEY(`articleId`))",
         )
+    }
+}
+
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE sources ADD COLUMN websiteUrl TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE sources ADD COLUMN custom INTEGER NOT NULL DEFAULT 0")
     }
 }

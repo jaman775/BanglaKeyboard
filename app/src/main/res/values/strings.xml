@@ -112,4 +112,18 @@
     <string name="unavailable">This article is no longer available.</string>
     <string name="contact">Contact: %1$s</string>
     <string name="privacy_policy">Privacy Policy</string>
+    <string name="add_website">Add News Website</string>
+    <string name="edit_website">Edit website</string>
+    <string name="website_name">Website name</string>
+    <string name="website_url">Website URL</string>
+    <string name="feed_url">RSS or Atom feed URL (optional)</string>
+    <string name="save_website">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="delete_warning">Delete %1$s? Its articles, including saved ones and their history, will be removed.</string>
+    <string name="err_name">Enter a website name.</string>
+    <string name="err_url">Enter a valid web address.</string>
+    <string name="err_unreachable">Could not reach this website securely (HTTPS). Check the address and your connection.</string>
+    <string name="err_no_feed">No supported RSS or Atom feed with articles was found. Try entering the feed URL.</string>
+    <string name="err_duplicate">This feed is already in your sources.</string>
 </resources>

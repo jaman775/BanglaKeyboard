@@ -38,6 +38,11 @@ interface NewsSourceDao {
     suspend fun insert(items: List<NewsSourceEntity>)
     @Query("UPDATE sources SET enabled = :enabled WHERE id = :id")
     suspend fun setEnabled(id: String, enabled: Boolean)
+    @Update suspend fun update(item: NewsSourceEntity)
+    @Query("DELETE FROM articles WHERE sourceId IN (SELECT id FROM sources WHERE id = :id AND custom = 1)")
+    suspend fun deleteCustomArticles(id: String)
+    @Query("DELETE FROM sources WHERE id = :id AND custom = 1")
+    suspend fun deleteCustom(id: String)
 }
 
 @Dao

@@ -1,5 +1,6 @@
 package com.newsflow.app.core.navigation
 
+import com.newsflow.app.feature.following.SourceEditorDialog
 import com.newsflow.app.core.design.EmptyState
 import com.newsflow.app.core.design.LoadingIndicator
 import com.newsflow.app.feature.settings.NotificationScreen
@@ -67,6 +68,8 @@ fun NewsFlowNavigation(themeMode: ThemeMode, onThemeChange: (ThemeMode) -> Unit,
 
     val toggleAlerts = rememberNotificationToggle(vm::notifications)
 
+    s.editor?.let { SourceEditorDialog(it, vm::changeSource, vm::saveSource, vm::closeSource) }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
@@ -114,9 +117,10 @@ fun NewsFlowNavigation(themeMode: ThemeMode, onThemeChange: (ThemeMode) -> Unit,
             }
             composable(Route.Sync.path) { SyncScreen(s, vm::autoSync, vm::wifiOnly, vm::interval) { vm.refresh() } }
             composable(Route.Discover.path) {
-                DiscoverScreen(s, search, { vm.category(it); vm.language(null); nav.popBackStack(Route.Home.path, false) }, vm::toggleFollow)
+                DiscoverScreen(s, search, { vm.category(it); vm.language(null); nav.popBackStack(Route.Home.path, false) }, vm::toggleFollow) { vm.editSource(null) }
             }
-            composable(Route.Following.path) { FollowingScreen(s, vm::toggleFollow, vm::enable, vm::refresh) }
+            composable(Route.Following.path) { FollowingScreen(s, vm::toggleFollow, vm::enable, vm::refresh,
+                { vm.editSource(null) }, vm::editSource, vm::deleteSource) }
             composable(Route.Saved.path) { SavedScreen(s, open, vm::toggleSaved) }
             composable(Route.Profile.path) { ProfileScreen(s, open, vm::toggleSaved) { go(Route.Settings.path) } }
             composable(Route.Search.path) { SearchScreen(s, { vm.query(it); vm.remember() }, open, vm::toggleSaved) }

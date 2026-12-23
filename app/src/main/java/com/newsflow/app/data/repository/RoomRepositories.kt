@@ -13,7 +13,7 @@ import com.newsflow.app.domain.repository.*
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
-private fun NewsSourceEntity.toModel() = Publisher(id, name, lang, enabled)
+private fun NewsSourceEntity.toModel() = Publisher(id, name, lang, enabled, custom, websiteUrl, feedUrl)
 
 private fun toArticles(rows: List<NewsArticleEntity>, sources: List<NewsSourceEntity>): List<Article> {
     val byId = sources.associate { it.id to it.toModel() }

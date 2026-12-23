@@ -18,6 +18,7 @@ NewsFlow is an independent app and is not affiliated with or endorsed by these p
 News content is currently in English. The app interface is available in English and Bengali.
 
 ## Features
+- Add news websites that publish an RSS or Atom feed
 - Follow publishers and choose which sources to sync
 - Search, with category, publisher, date and sort filters
 - Bookmarks and reading history

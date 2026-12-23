@@ -19,6 +19,7 @@ enum class Category(val label: Int) {
     EDUCATION(R.string.education), UNCATEGORIZED(R.string.uncategorized);
     companion object { val filterable get() = entries - ALL - UNCATEGORIZED }
 }
-data class Publisher(val id: String, val name: String, val lang: String, val enabled: Boolean = true)
+data class Publisher(val id: String, val name: String, val lang: String, val enabled: Boolean = true,
+    val custom: Boolean = false, val websiteUrl: String = "", val feedUrl: String = "")
 data class Article(val id: String, val title: String, val publisher: Publisher, val category: Category, val lang: String, val date: String,
     val description: String = "", val url: String? = null, val imageUrl: String? = null)

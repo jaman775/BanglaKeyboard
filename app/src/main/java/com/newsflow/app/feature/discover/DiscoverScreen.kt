@@ -13,7 +13,8 @@ import com.newsflow.app.core.common.*
 import com.newsflow.app.domain.model.*
 
 @Composable
-fun DiscoverScreen(s: NewsUiState, search: (String) -> Unit, category: (Category) -> Unit, follow: (String) -> Unit) = ScreenList {
+fun DiscoverScreen(s: NewsUiState, search: (String) -> Unit, category: (Category) -> Unit, follow: (String) -> Unit, addSite: () -> Unit) = ScreenList {
+    item { PrimaryButton(stringResource(R.string.add_website), addSite, Modifier.fillMaxWidth()) }
     item { OutlinedButton({ search("") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.search)) } }
     item { SectionTitle(R.string.categories) }
     item {

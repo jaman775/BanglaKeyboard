@@ -42,6 +42,7 @@ data class NewsUiState(
     val notify: NotificationSettings = NotificationSettings.from(emptyMap()),
     val alerts: List<NotificationEntity> = emptyList(),
     val loaded: Boolean = false,
+    val editor: SourceForm? = null,
     val failed: Set<String> = emptySet(),
 ) {
     val filtered: List<Article> by lazy {
@@ -110,6 +111,35 @@ class NewsViewModel(private val c: AppContainer) : ViewModel() {
     fun openedAlert(id: String) = write {
         c.notifications.markRead(id)
         if (c.notifications.articleExists(id)) c.history.record(id)
+    }
+    fun editSource(p: Publisher?) = _state.update {
+        it.copy(editor = if (p == null) SourceForm() else SourceForm(p.id, p.name, p.websiteUrl, p.feedUrl))
+    }
+    fun changeSource(form: SourceForm) = _state.update { it.copy(editor = form.copy(error = null)) }
+    fun closeSource() = _state.update { it.copy(editor = null) }
+    fun deleteSource(id: String) = write { c.customSources.delete(id) }
+    fun saveSource() {
+        val form = _state.value.editor ?: return
+        if (form.saving) return
+        _state.update { it.copy(editor = form.copy(saving = true, error = null)) }
+        write {
+            val result = try {
+                c.customSources.save(form.id, form.name, form.website, form.feed)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                SaveResult.Failed(SourceError.UNREACHABLE)
+            }
+            when (result) {
+                is SaveResult.Failed -> _state.update { it.copy(editor = it.editor?.copy(saving = false, error = result.error)) }
+                is SaveResult.Saved -> {
+                    closeSource()
+                    val failed = c.feeds.refresh(result.id, true)
+                    _state.update { it.copy(failed = it.failed - result.id + failed,
+                        feedback = if (failed.isEmpty()) R.string.sync_ok else R.string.load_error) }
+                }
+            }
+        }
     }
     fun feedbackShown() = _state.update { it.copy(feedback = null) }
     fun autoSync(on: Boolean) = write { c.preferences.put("autoSync", on.toString()) }

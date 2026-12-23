@@ -3,7 +3,8 @@ package com.newsflow.app.data.local
 import androidx.room.*
 
 @Entity(tableName = "sources")
-data class NewsSourceEntity(@PrimaryKey val id: String, val name: String, val lang: String, val feedUrl: String = "", val enabled: Boolean = true)
+data class NewsSourceEntity(@PrimaryKey val id: String, val name: String, val lang: String, val feedUrl: String = "", val enabled: Boolean = true,
+    val websiteUrl: String = "", val custom: Boolean = false)
 
 @Entity(tableName = "categories")
 data class CategoryEntity(@PrimaryKey val id: String)

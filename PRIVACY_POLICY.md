@@ -13,6 +13,8 @@ and loads images from addresses in those feeds, which may be on other providers'
 your IP address and ordinary request information, under their own policies. Opening an original article uses your
 browser. Sharing sends the headline, publisher and link to the app you choose.
 
+Websites you add are saved on your device, and the app contacts them to find and download their feeds.
+
 ## Android backup
 If Android backup is on, app data may be copied to your device backup service (for example your Google account).
 
