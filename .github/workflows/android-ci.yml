@@ -1,0 +1,113 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test, lint and build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check project files
+        run: |
+          missing=0
+          need() {
+            for f in "$@"; do [ -f "$f" ] && return 0; done
+            echo "::error::Missing $1. Commit your Android Studio build files (docs/GITHUB_ACTIONS_GUIDE.md, step 0)."
+            missing=1
+          }
+          need gradlew
+          need gradle/wrapper/gradle-wrapper.jar
+          need gradle/wrapper/gradle-wrapper.properties
+          need settings.gradle.kts settings.gradle
+          need app/build.gradle.kts app/build.gradle
+          exit "$missing"
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+
+      # AGP 8.x and 9.x run on JDK 17. Set the repository variable JAVA_VERSION to override.
+      - name: Set up JDK
+        id: jdk
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ vars.JAVA_VERSION || '17' }}
+          cache: gradle
+
+      - name: Make wrapper executable
+        run: chmod +x gradlew
+
+      - name: Unit tests
+        id: tests
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Android lint
+        id: lint
+        if: ${{ !cancelled() && steps.jdk.outcome == 'success' }}
+        run: ./gradlew lintDebug --stacktrace
+
+      - name: Build debug APK
+        id: apk
+        if: ${{ !cancelled() && steps.jdk.outcome == 'success' }}
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Upload debug APK
+        if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: newsflow-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload test and lint reports
+        if: ${{ !cancelled() && steps.jdk.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: newsflow-ci-reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Summarize results
+        if: ${{ always() }}
+        env:
+          TESTS: ${{ steps.tests.outcome }}
+          LINT: ${{ steps.lint.outcome }}
+          APK: ${{ steps.apk.outcome }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, os, xml.etree.ElementTree as ET
+          print("## Android CI results\n")
+          print("| Step | Result |\n|---|---|")
+          for label, key in (("Unit tests", "TESTS"), ("Lint", "LINT"), ("Debug APK", "APK")):
+              print(f"| {label} | {os.environ.get(key) or 'not run'} |")
+          files = glob.glob("app/build/test-results/testDebugUnitTest/*.xml")
+          if files:
+              roots = [ET.parse(f).getroot() for f in files]
+              total = lambda a: sum(int(r.get(a, 0)) for r in roots)
+              print(f"\nTests: {total('tests')}, failures: {total('failures')}, "
+                    f"errors: {total('errors')}, skipped: {total('skipped')}")
+          else:
+              print("\nNo unit test results were produced.")
+          PY

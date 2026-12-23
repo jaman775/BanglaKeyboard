@@ -1,0 +1,27 @@
+# Build output and caches
+.gradle/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+
+# Machine-specific and IDE files
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Signing material and secrets
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.base64
+signing.properties
+keystore.properties
+.env
+.env.*
+!.env.example
+
+# gradle/wrapper/gradle-wrapper.jar must stay committed.
