@@ -12,7 +12,27 @@ jobs:
       - uses: gradle/actions/wrapper-validation@v4
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew
-      - run: ./gradlew testDebugUnitTest lintDebug assembleDebug
+      - name: Test, lint and build
+        run: |
+          set -o pipefail
+          ./gradlew testDebugUnitTest lintDebug assembleDebug --continue --stacktrace 2>&1 | tee build.log
+      - name: Show the cause on the summary page
+        if: failure()
+        run: |
+          {
+            echo '### Build errors'
+            echo '```'
+            grep -E '^e:|Test.* FAILED|Lint found|: Error:' build.log | head -60 || true
+            grep -A12 'What went wrong' build.log | head -80 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newsflow-build-logs
+          path: |
+            build.log
+            app/build/reports/
       - uses: actions/upload-artifact@v4
         with:
           name: newsflow-debug-apk

@@ -36,7 +36,7 @@ fun ArticleScreen(a: Article, saved: Boolean, save: () -> Unit) {
             Text(a.date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (a.description.isNotBlank()) Text(a.description, style = MaterialTheme.typography.bodyLarge)
             Button({
-                try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(a.url))) }
+                try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(a.url.orEmpty()))) }
                 catch (_: ActivityNotFoundException) { }
             }, Modifier.fillMaxWidth(), enabled = a.url != null) { Text(stringResource(R.string.open_original)) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
