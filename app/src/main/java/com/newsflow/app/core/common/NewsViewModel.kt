@@ -1,0 +1,139 @@
+package com.newsflow.app.core.common
+
+import com.newsflow.app.data.local.NotificationEntity
+import com.newsflow.app.R
+import kotlinx.coroutines.CancellationException
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.newsflow.app.core.design.*
+import com.newsflow.app.core.common.*
+import com.newsflow.app.domain.model.*
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.launch
+import com.newsflow.app.NewsFlowApp
+import com.newsflow.app.di.AppContainer
+import kotlinx.coroutines.flow.*
+
+data class NewsUiState(
+    val articles: List<Article> = emptyList(),
+    val publishers: List<Publisher> = emptyList(),
+    val language: String? = null,
+    val category: Category = Category.ALL,
+    val query: String = "",
+    val recent: List<String> = emptyList(),
+    val saved: Set<String> = emptySet(),
+    val followed: Set<String> = emptySet(),
+    val history: List<String> = emptyList(),
+    val notifications: Boolean = false,
+    val refreshing: Boolean = false,
+    val sync: SyncSettings = SyncSettings(),
+    val runs: List<SyncRun> = emptyList(),
+    val online: Boolean = true,
+    val feedback: Int? = null,
+    val notify: NotificationSettings = NotificationSettings.from(emptyMap()),
+    val alerts: List<NotificationEntity> = emptyList(),
+    val loaded: Boolean = false,
+    val failed: Set<String> = emptySet(),
+) {
+    val filtered: List<Article> by lazy {
+        val disabled = publishers.filterNot { it.enabled }.map { it.id }.toSet()
+        articles.filter {
+        it.publisher.id !in disabled &&
+        (language == null || it.lang == language) && (category == Category.ALL || it.category == category)
+        }
+    }
+}
+
+class NewsViewModel(private val c: AppContainer) : ViewModel() {
+    private val _state = MutableStateFlow(NewsUiState())
+    val state = _state.asStateFlow()
+
+    init {
+        write {
+            c.feeds.ensureSources()
+            val wifiOnly = SyncSettings.from(c.preferences.values.first()).wifiOnly
+            if (!wifiOnly || !c.network.isMetered) load(null, false)
+        }
+        observe(c.sync.syncing) { copy(refreshing = it) }
+        observe(c.sync.runs) { copy(runs = it) }
+        observe(c.network.online) { copy(online = it) }
+        observe(c.articles.articles) { copy(articles = it, loaded = true) }
+        observe(c.notifications.observe()) { copy(alerts = it) }
+        observe(c.sources.sources) { copy(publishers = it) }
+        observe(c.bookmarks.ids) { copy(saved = it) }
+        observe(c.following.ids) { copy(followed = it) }
+        observe(c.history.ids) { copy(history = it) }
+        observe(c.preferences.values) { p ->
+            copy(
+                language = p["language"]?.ifEmpty { null },
+                category = Category.entries.firstOrNull { it.name == p["category"] } ?: Category.ALL,
+                recent = p["recent"].orEmpty().split("\n").filter { it.isNotEmpty() },
+                notifications = p["notifications"].toBoolean(),
+                sync = SyncSettings.from(p),
+                notify = NotificationSettings.from(p),
+            )
+        }
+    }
+
+    private fun <T> observe(flow: Flow<T>, reduce: NewsUiState.(T) -> NewsUiState) {
+        viewModelScope.launch { flow.collect { value -> _state.update { it.reduce(value) } } }
+    }
+    private fun write(block: suspend () -> Unit) { viewModelScope.launch { block() } }
+
+    private suspend fun load(id: String?, manual: Boolean) {
+        if (_state.value.refreshing) return
+        try {
+            val failed = c.feeds.refresh(id, manual)
+            _state.update {
+                it.copy(
+                    failed = if (id == null) failed else it.failed - id + failed,
+                    feedback = if (!manual) it.feedback else if (failed.isEmpty()) R.string.sync_ok else R.string.load_error,
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _state.update { it.copy(feedback = R.string.sync_failed) }
+        }
+    }
+    fun pref(key: String, value: String) = write { c.preferences.put(key, value) }
+    fun clearAlerts() = write { c.notifications.clear() }
+    fun openedAlert(id: String) = write {
+        c.notifications.markRead(id)
+        if (c.notifications.articleExists(id)) c.history.record(id)
+    }
+    fun feedbackShown() = _state.update { it.copy(feedback = null) }
+    fun autoSync(on: Boolean) = write { c.preferences.put("autoSync", on.toString()) }
+    fun wifiOnly(on: Boolean) = write { c.preferences.put("wifiOnly", on.toString()) }
+    fun interval(minutes: Long) = write { c.preferences.put("interval", minutes.toString()) }
+    fun refresh(id: String? = null) = write { load(id, true) }
+    fun enable(id: String, on: Boolean) = write { c.feeds.setEnabled(id, on) }
+    fun query(v: String) = _state.update { it.copy(query = v) }
+    fun language(v: String?) = write { c.preferences.put("language", v.orEmpty()) }
+    fun category(v: Category) = write { c.preferences.put("category", v.name) }
+    fun notifications(v: Boolean) = write { c.preferences.put("notifications", v.toString()) }
+    fun remember() {
+        val q = state.value.query.trim()
+        if (q.isNotEmpty()) write {
+            c.preferences.put("recent", (listOf(q) + (state.value.recent - q)).take(5).joinToString("\n"))
+        }
+    }
+    fun toggleSaved(id: String) = write { c.bookmarks.toggle(id) }
+    fun toggleFollow(id: String) = write { c.following.toggle(id) }
+    fun opened(id: String) = write { c.history.record(id) }
+
+    companion object {
+        val Factory = viewModelFactory {
+            initializer { NewsViewModel((this[APPLICATION_KEY] as NewsFlowApp).container) }
+        }
+    }
+}
