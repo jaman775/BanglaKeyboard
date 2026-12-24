@@ -1,6 +1,0 @@
-<resources>
-    <style name="Theme.NewsFlow.App" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <item name="android:windowSplashScreenBackground">@color/ic_launcher_nf_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_nf_foreground</item>
-    </style>
-</resources>
