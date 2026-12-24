@@ -1,0 +1,5 @@
+<resources>
+    <!-- Replace both before release. -->
+    <string name="contact_email" translatable="false">REPLACE_WITH_CONTACT_EMAIL</string>
+    <string name="privacy_policy_url" translatable="false">https://example.com/REPLACE_WITH_PRIVACY_POLICY</string>
+</resources>
